@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Axel's Movie Timer</title>
+    <style>
+        /* Import Fonts */
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        /* CSS Variables for Theming */
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #ff0055;
+            --neon-green: #00ff9d;
+            --bg-dark: #09090b;
+            --panel-bg: rgba(20, 20, 25, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Reset & Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                repeating-linear-gradient(0deg, transparent, transparent 1px, #00f3ff05 1px, #00f3ff05 2px),
+                radial-gradient(circle at 50% 0%, #2a2a40, #000);
+            background-size: 100% 100%, 100% 4px, 100% 100%;
+            font-family: 'Rajdhani', sans-serif;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        /* App Container */
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            position: relative;
+        }
+
+        /* Header / Title */
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 
+                0 0 10px var(--neon-cyan),
+                0 0 20px var(--neon-cyan),
+                0 0 40px var(--neon-cyan);
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--neon-pink);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            text-shadow: 0 0 5px var(--neon-pink);
+            text-align: center;
+        }
+
+        /* Control Panel (Input & Button) */
+        .control-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            padding: 1.5rem;
+            border-radius: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1);
+            width: 100%;
+            max-width: 600px;
+            transition: all 0.3s ease;
+        }
+
+        .control-panel.hidden {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(1);
+        }
+
+        input[type="datetime-local"] {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            padding: 12px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            border-radius: 8px;
+            outline: none;
+            cursor: pointer;
+            transition: box-shadow 0.3s ease;
+        }
+        
+        input[type="datetime-local"]:focus {
+            box-shadow: 0 0 15px var(--neon-cyan);
+        }
+
+        /* Invert Calendar Icon */
+        ::-webkit-calendar-picker-indicator {
+            filter: invert(1) drop-shadow(0 0 2px var(--neon-cyan));
+            cursor: pointer;
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--neon-pink);
+            border: 1px solid var(--neon-pink);
+            padding: 12px 30px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            text-transform: uppercase;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 5px var(--neon-pink);
+        }
+
+        .btn:hover {
+            background: var(--neon-pink);
+            color: white;
+            box-shadow: 0 0 20px var(--neon-pink);
+            transform: translateY(-2px);
+        }
+
+        .btn.reset {
+            border-color: #fff;
+            color: #fff;
+            box-shadow: none;
+            opacity: 0.7;
+        }
+        
+        .btn.reset:hover {
+            background: white;
+            color: black;
+            opacity: 1;
+            box-shadow: 0 0 15px white;
+        }
+
+        /* Status Message Area */
+        .status-message {
+            min-height: 24px;
+            color: var(--neon-green);
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        
+        .status-error { color: var(--neon-pink); }
+
+        /* Timer Grid */
+        .timer-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .time-card {
+            background: rgba(10, 10, 15, 0.6);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 1.5rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            transition: transform 0.3s ease;
+        }
+
+        .time-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 10px 30px rgba(0, 243, 255, 0.15);
+        }
+
+        /* Glowing Top Bar */
+        .time-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 3px;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan);
+            opacity: 0.7;
+        }
+
+        .time-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 700;
+            color: white;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
+        }
+
+        .time-label {
+            color: rgba(255, 255, 255, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        /* Deadline Reached State */
+        .completed .time-value {
+            color: var(--neon-pink);
+            text-shadow: 0 0 20px var(--neon-pink);
+        }
+        
+        .completed .time-card::before {
+            background: var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        .completed-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid var(--neon-pink);
+            padding: 2rem 4rem;
+            z-index: 10;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 12px;
+            box-shadow: 0 0 50px rgba(255, 0, 85, 0.3);
+        }
+
+        .completed-message.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .completed-message h2 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-pink);
+            font-size: 2rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px var(--neon-pink);
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 768px) {
+            .timer-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+            .control-panel {
+                flex-direction: column;
+                width: 90%;
+            }
+            input[type="datetime-local"] { width: 100%; }
+            .btn { width: 100%; }
+        }
+
+        /* Utility for visibility */
+        .d-none { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <header>
+            <h1>When Can Axel Watch <span style="color:var(--neon-pink)">movies again!!!</span></h1>
+            <div class="subtitle">The Final Countdown</div>
+        </header>
+
+        <!-- Setup Panel -->
+        <div class="control-panel" id="controlPanel">
+            <input type="datetime-local" id="dateInput" aria-label="Select Date and Time">
+            <button class="btn" onclick="app.start()">Initialize</button>
+            <div id="statusMessage" class="status-message"></div>
+        </div>
+        
+        <!-- Reset Button (Hidden by default) -->
+        <button id="resetBtn" class="btn reset d-none" onclick="app.reset()">New Target</button>
+
+        <!-- Timer Display -->
+        <div class="timer-grid" id="timerGrid">
+            <div class="time-card">
+                <div class="time-value" id="days">00</div>
+                <div class="time-label">Days</div>
+            </div>
+            <div class="time-card">
+                <div class="time-value" id="hours">00</div>
+                <div class="time-label">Hours</div>
+            </div>
+            <div class="time-card">
+                <div class="time-value" id="minutes">00</div>
+                <div class="time-label">Minutes</div>
+            </div>
+            <div class="time-card">
+                <div class="time-value" id="seconds">00</div>
+                <div class="time-label">Seconds</div>
+            </div>
+        </div>
+
+        <!-- Completion Modal -->
+        <div class="completed-message" id="completionModal">
+            <h2>TARGET REACHED</h2>
+            <p style="color: #aaa; margin-bottom: 20px;">The countdown has successfully concluded.</p>
+            <button class="btn" onclick="app.reset()">Acknowledge</button>
+        </div>
+
+    </div>
+
+    <script>
+        const app = {
+            interval: null,
+            elements: {
+                dateInput: document.getElementById('dateInput'),
+                controlPanel: document.getElementById('controlPanel'),
+                resetBtn: document.getElementById('resetBtn'),
+                timerGrid: document.getElementById('timerGrid'),
+                status: document.getElementById('statusMessage'),
+                modal: document.getElementById('completionModal'),
+                days: document.getElementById('days'),
+                hours: document.getElementById('hours'),
+                minutes: document.getElementById('minutes'),
+                seconds: document.getElementById('seconds')
+            },
+
+            // Format numbers to always have 2 digits (e.g., 5 -> 05)
+            pad(num) {
+                return num.toString().padStart(2, '0');
+            },
+
+            // Show status messages instead of alerts
+            msg(text, isError = false) {
+                const el = this.elements.status;
+                el.textContent = text;
+                el.className = isError ? 'status-message status-error' : 'status-message';
+                setTimeout(() => {
+                    el.textContent = '';
+                }, 3000);
+            },
+
+            start() {
+                const inputValue = this.elements.dateInput.value;
+
+                if (!inputValue) {
+                    this.msg("Error: Input coordinate required.", true);
+                    return;
+                }
+
+                const targetDate = new Date(inputValue).getTime();
+                const now = new Date().getTime();
+
+                if (targetDate <= now) {
+                    this.msg("Error: Target must be in the future.", true);
+                    return;
+                }
+
+                // UI Transition
+                this.elements.controlPanel.classList.add('hidden');
+                this.elements.controlPanel.classList.add('d-none');
+                this.elements.resetBtn.classList.remove('d-none');
+                this.elements.timerGrid.classList.remove('completed');
+
+                // Start Loop
+                this.runTimer(targetDate);
+                this.interval = setInterval(() => this.runTimer(targetDate), 1000);
+            },
+
+            runTimer(targetDate) {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+
+                if (distance < 0) {
+                    this.complete();
+                    return;
+                }
+
+                // Calculations
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                // Update DOM
+                this.elements.days.textContent = this.pad(days);
+                this.elements.hours.textContent = this.pad(hours);
+                this.elements.minutes.textContent = this.pad(minutes);
+                this.elements.seconds.textContent = this.pad(seconds);
+            },
+
+            complete() {
+                clearInterval(this.interval);
+                this.elements.days.textContent = "00";
+                this.elements.hours.textContent = "00";
+                this.elements.minutes.textContent = "00";
+                this.elements.seconds.textContent = "00";
+                
+                this.elements.timerGrid.classList.add('completed');
+                this.elements.modal.classList.add('show');
+            },
+
+            reset() {
+                clearInterval(this.interval);
+                
+                // UI Reset
+                this.elements.modal.classList.remove('show');
+                this.elements.controlPanel.classList.remove('hidden');
+                this.elements.controlPanel.classList.remove('d-none');
+                this.elements.resetBtn.classList.add('d-none');
+                this.elements.timerGrid.classList.remove('completed');
+                
+                // Reset Numbers
+                this.elements.days.textContent = "00";
+                this.elements.hours.textContent = "00";
+                this.elements.minutes.textContent = "00";
+                this.elements.seconds.textContent = "00";
+                
+                // Clear input
+                this.elements.dateInput.value = "";
+            }
+        };
+    </script>
+</body>
+</html>
